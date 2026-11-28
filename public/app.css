@@ -320,6 +320,16 @@ small { display: block; }
 }
 .answer-results article + article { margin-top: .65rem; }
 .answer-wording { margin: 0 0 .55rem; font-size: 1.08rem; }
+.answer-summary {
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-inline-start: .3rem solid light-dark(#416937, #a9d39b);
+    border-radius: .75rem;
+    background: light-dark(#edf4e5, #263b2d);
+    overflow-wrap: anywhere;
+}
+.answer-summary h2 { margin: 0 0 .3rem; font-size: 1rem; }
+.answer-summary .answer-wording { margin: 0; }
 .passage-text {
     white-space: pre-wrap;
     overflow-wrap: anywhere;

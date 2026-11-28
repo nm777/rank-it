@@ -18,7 +18,10 @@
         <p>The matching passages do not establish an answer.</p>
     @elseif ($answer !== null)
         @if (isset($answer['summary']))
-            <p class="answer-wording">{{ $answer['summary'] }}</p>
+            <div class="answer-summary">
+                <h2>Answer</h2>
+                <p class="answer-wording">{{ $answer['summary'] }}</p>
+            </div>
         @endif
         @if ($answer['conflict'])<p>The sources give conflicting accounts.</p>@endif
         @if (preg_match('/\b(?:how many|count|list|all|every)\b/i', $question))
