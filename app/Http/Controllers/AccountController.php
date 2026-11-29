@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -118,13 +119,51 @@ class AccountController extends Controller
 
     public function usage(Request $request): View
     {
-        $usage = DB::table('inference_calls')
+        $calls = DB::table('inference_calls')
             ->where('user_id', $request->user()->id)
-            ->whereNotNull('actual')
-            ->selectRaw('count(*) as calls, coalesce(sum(actual), 0) as cost')
-            ->first();
+            ->whereNotNull('actual');
+        $activityCategory = "case
+            when purpose in ('answer', 'intent') then 'questions'
+            when purpose in ('screen', 'embed', 'rebuild') then 'indexing'
+            else 'other' end";
+        $activity = (clone $calls)
+            ->selectRaw("$activityCategory as category, count(*) as calls, sum(actual) as cost")
+            ->groupBy('category')
+            ->get()->keyBy('category');
 
-        return view('profile-usage', ['usage' => $usage]);
+        $today = now('UTC')->startOfDay();
+        $firstDay = $today->copy()->subDays(29);
+        $weeklyCosts = (clone $calls)
+            ->where('created_at', '>=', $firstDay->toIso8601String())
+            ->where('created_at', '<', $today->copy()->addDay()->toIso8601String())
+            ->selectRaw("date_trunc('week', created_at at time zone 'UTC')::date as week, $activityCategory as category, sum(actual) as cost")
+            ->groupBy('week', 'category')
+            ->get()->groupBy('week');
+
+        $weeks = [];
+        $firstWeek = $firstDay->copy()->startOfWeek(Carbon::MONDAY);
+        for ($week = $today->copy()->startOfWeek(Carbon::MONDAY); $week->gte($firstWeek); $week->subWeek()) {
+            $costs = $weeklyCosts->get($week->toDateString(), collect());
+            $weeks[] = [
+                'from' => $week->max($firstDay)->format('M j'),
+                'to' => $week->copy()->addDays(6)->min($today)->format('M j'),
+                'costs' => $costs->pluck('cost', 'category'),
+            ];
+        }
+
+        $recentCalls = $calls->orderByDesc('created_at')->orderByDesc('id')->limit(10)
+            ->get(['purpose', 'actual', 'input_tokens', 'created_at']);
+        foreach ($recentCalls as $call) {
+            $call->created_at = Carbon::parse($call->created_at)->utc();
+        }
+
+        return view('profile-usage', [
+            'callCount' => $activity->sum('calls'),
+            'totalCost' => $activity->sum('cost'),
+            'activity' => $activity,
+            'weeks' => $weeks,
+            'recentCalls' => $recentCalls,
+        ]);
     }
 
     public function logout(Request $request)
