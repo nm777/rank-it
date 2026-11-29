@@ -8,14 +8,14 @@
     <input type="file" name="files[]" multiple id="mailbox" required>
     <p>Importing makes documents and message bodies searchable in your private collection. PDFs need selectable text. Attachments are skipped.</p>
     <button type="submit">
-        <span class="import-batch-spinner" aria-hidden="true" hidden></span>
+        <span class="submit-spinner" aria-hidden="true" hidden></span>
         <span data-import-batch-label>Import batch</span>
     </button>
 </form>
 <script>
     const importBatchForm = document.querySelector('#import-batch-form');
     const importBatchButton = importBatchForm.querySelector('button[type="submit"]');
-    const importBatchSpinner = importBatchButton.querySelector('.import-batch-spinner');
+    const importBatchSpinner = importBatchButton.querySelector('.submit-spinner');
     const importBatchLabel = importBatchButton.querySelector('[data-import-batch-label]');
 
     function setImportBatchUploading(uploading) {

@@ -7,7 +7,10 @@
     <label for="wording">Write a memory or ask a question</label>
     <textarea id="wording" name="wording" rows="3" enterkeyhint="send" maxlength="10000" required @if (!isset($query)) autofocus @endif>{{ "\n" }}{{ old('wording', $query ?? '') }}</textarea>
     <x-photo-picker :multiple="true">
-        <button type="submit" data-memory-submit>Submit</button>
+        <button type="submit" data-memory-submit autocomplete="off">
+            <span class="submit-spinner" aria-hidden="true" hidden></span>
+            <span data-memory-submit-label>Submit</span>
+        </button>
     </x-photo-picker>
 </form>
 <script>

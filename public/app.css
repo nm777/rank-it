@@ -91,7 +91,7 @@ main { padding-bottom: 4rem; }
 }
 .import-progress-row button:hover { background: var(--blue-wash); }
 .import-file-counts { color: var(--muted-ink); font-size: .875rem; }
-.import-batch-spinner:not([hidden]) {
+.submit-spinner:not([hidden]) {
     display: inline-block;
     width: .9em;
     height: .9em;
@@ -100,11 +100,11 @@ main { padding-bottom: 4rem; }
     border-inline-end-color: transparent;
     border-radius: 50%;
     vertical-align: -.08em;
-    animation: import-batch-spin .75s linear infinite;
+    animation: submit-spin .75s linear infinite;
 }
-@keyframes import-batch-spin { to { transform: rotate(1turn); } }
+@keyframes submit-spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) {
-    .import-batch-spinner { animation-duration: 0s; }
+    .submit-spinner { animation-duration: 0s; }
 }
 h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.15; margin: 1.4rem 0; }
 h2 { font-size: 1.25rem; }
@@ -388,6 +388,7 @@ small { display: block; }
 .entry-form { gap: .4rem; }
 .entry-form textarea { padding: .55rem .7rem; }
 .entry-form button { min-height: 44px; padding-block: .4rem; }
+.entry-form button:disabled { cursor: wait; opacity: .7; }
 .entry-form .actions:has([data-photo-open]:not([hidden])) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
