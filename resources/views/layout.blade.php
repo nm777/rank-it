@@ -29,7 +29,7 @@
 </head>
 <body class="@yield('page-class')">
 <div class="status-bar-surface" aria-hidden="true"></div>
-<div aria-live="polite">
+<div class="app-update-region" aria-live="polite">
     <div class="app-update" data-app-version="{{ $appVersion }}" data-version-url="{{ route('app-version.show', absolute: false) }}" hidden>
         A new version is available. <button type="button" data-reload-app>Click here to refresh</button>
     </div>

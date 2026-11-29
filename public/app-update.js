@@ -20,10 +20,12 @@
         }
 
         checking = true;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
         try {
             const response = await fetch(banner.dataset.versionUrl, {
                 cache: 'no-store',
-                signal: AbortSignal.timeout(10000),
+                signal: controller.signal,
             });
             if (!response.ok) {
                 return;
@@ -36,11 +38,13 @@
         } catch {
             // Retry on the next check if offline or the server is unavailable.
         } finally {
+            clearTimeout(timeout);
             checking = false;
         }
     }
 
     document.addEventListener('visibilitychange', checkVersion);
+    window.addEventListener('focus', checkVersion);
     window.addEventListener('pageshow', event => {
         if (event.persisted) {
             checkVersion();

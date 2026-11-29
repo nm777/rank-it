@@ -23,6 +23,11 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; }
+.app-update-region {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
 .app-update {
     padding: 0 1rem;
     background: var(--blue-wash);
