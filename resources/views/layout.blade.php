@@ -105,7 +105,7 @@
     @endauth
 </header>
 <div class="app-update-region" aria-live="polite">
-    <div class="app-update" data-app-version="{{ $appVersion }}" data-version-url="{{ route('app-version.show', absolute: false) }}" hidden>
+    <div class="app-update" data-app-version="{{ $appVersion }}" data-version-url="{{ route('app-version.show') }}" hidden>
         A new version is available. <button type="button" data-reload-app>Click here to refresh</button>
     </div>
 </div>

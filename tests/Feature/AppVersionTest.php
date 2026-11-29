@@ -51,4 +51,15 @@ class AppVersionTest extends TestCase
 
         $this->get('/login')->assertOk()->assertSee('data-app-version="'.$version.'"', false);
     }
+
+    public function test_update_notice_uses_the_version_endpoint_under_the_app_base_path(): void
+    {
+        $response = $this->call('GET', 'https://example.test/rank-it/login', server: [
+            'SCRIPT_NAME' => '/rank-it/index.php',
+            'SCRIPT_FILENAME' => public_path('index.php'),
+        ]);
+
+        $response->assertOk()
+            ->assertSee('data-version-url="https://example.test/rank-it/app-version"', false);
+    }
 }
