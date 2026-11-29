@@ -64,7 +64,31 @@ body > header {
     background: var(--navy);
 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.brand:focus-visible, .site-menu > summary:focus-visible { outline-color: var(--ivory); }
+.app-back:focus-visible, .brand:focus-visible, .site-menu > summary:focus-visible { outline-color: var(--ivory); }
+.app-back { display: none; }
+.standalone-app .app-back {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    height: 44px;
+    border-radius: .45rem;
+    color: inherit;
+    margin-inline-start: -.5rem;
+}
+.app-back:hover { background: var(--navy-hover); }
+.app-back[aria-disabled="true"] { opacity: .5; cursor: default; background: transparent; }
+.app-back svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+@media (max-width: 23.5rem) {
+    .standalone-app .brand span { display: none; }
+}
 main { padding-bottom: 4rem; }
 .import-progress:not([hidden]) {
     display: grid;

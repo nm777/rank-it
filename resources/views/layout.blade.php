@@ -10,9 +10,13 @@
         if (navigator.standalone === true) {
             document.documentElement.classList.add('ios-home-screen');
         }
+        if (navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('standalone-app');
+        }
     </script>
     <script src="{{ asset('theme.js') }}?v={{ $appVersion }}"></script>
     <script src="{{ asset('app-update.js') }}?v={{ $appVersion }}" defer></script>
+    <script src="{{ asset('app-navigation.js') }}?v={{ $appVersion }}" defer></script>
     <link rel="stylesheet" href="{{ asset('app.css') }}?v={{ $appVersion }}">
     <link rel="manifest" href="{{ asset('rank-it.webmanifest') }}">
     <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('rank-it-192.png') }}">
@@ -31,9 +35,14 @@
     </div>
 </div>
 <header>
-    <a class="brand" href="{{ route('memories.index') }}">
+    <a class="app-back" href="{{ auth()->check() ? route('memories.index') : route('login') }}" aria-label="Back" data-app-back>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12H4m7-7-7 7 7 7"/>
+        </svg>
+    </a>
+    <a class="brand" href="{{ route('memories.index') }}" aria-label="Rank It">
         <img src="{{ asset('rank-it-180.png') }}" width="36" height="36" alt="">
-        Rank It
+        <span>Rank It</span>
     </a>
     @auth
         <div class="theme-switcher" role="group" aria-label="Theme" hidden>
@@ -63,6 +72,7 @@
                 <a href="{{ route('imports.index') }}">Import</a>
                 <a href="{{ route('imports.queue') }}">Import queue</a>
                 <a href="{{ route('profile.show') }}">Profile</a>
+                <button type="button" data-app-forward hidden>Forward</button>
                 <button type="button" id="install-app" hidden>Add to Home Screen</button>
                 <button type="button" id="reload-app" data-reload-app>Reload app</button>
                 <form method="post" action="{{ route('logout') }}">
