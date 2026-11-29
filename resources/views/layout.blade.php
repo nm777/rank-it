@@ -29,11 +29,6 @@
 </head>
 <body class="@yield('page-class')">
 <div class="status-bar-surface" aria-hidden="true"></div>
-<div class="app-update-region" aria-live="polite">
-    <div class="app-update" data-app-version="{{ $appVersion }}" data-version-url="{{ route('app-version.show', absolute: false) }}" hidden>
-        A new version is available. <button type="button" data-reload-app>Click here to refresh</button>
-    </div>
-</div>
 <header>
     <a class="app-back" href="{{ auth()->check() ? route('memories.index') : route('login') }}" aria-label="Back" data-app-back>
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -109,6 +104,11 @@
         </script>
     @endauth
 </header>
+<div class="app-update-region" aria-live="polite">
+    <div class="app-update" data-app-version="{{ $appVersion }}" data-version-url="{{ route('app-version.show', absolute: false) }}" hidden>
+        A new version is available. <button type="button" data-reload-app>Click here to refresh</button>
+    </div>
+</div>
 @auth
     <div class="import-progress" data-import-progress="{{ route('imports.queue') }}" data-progress-owner="{{ auth()->id() }}" hidden>
         <div class="import-progress-row" data-import-progress-row="files" hidden>
