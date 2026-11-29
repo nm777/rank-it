@@ -70,13 +70,14 @@ class PrivateCaptureTest extends TestCase
         $this->assertSame('2025-02', $memory->experience_date);
         $captureDate = $memory->created_at->toDateString();
 
-        $this->get('/')->assertOk()->assertSee('Saved')->assertSee($url)
+        $this->get('/')->assertOk()->assertSee('Replay input')
             ->assertSee('autofocus', false);
         $this->get($url)->assertOk()->assertSee($wording)->assertSee('2025-02');
         $this->post('/logout');
         $this->post('/login', ['email' => strtoupper($owner->email), 'password' => 'password'])
             ->assertRedirect('/');
-        $this->get('/')->assertOk()->assertSee($url);
+        $this->get('/')->assertOk()->assertDontSee('Recent memories')->assertDontSee($url);
+        $this->get(route('memories.browse'))->assertOk()->assertSee($url);
         $this->post('/search', ['wording' => 'b-17'])->assertOk()->assertSee($url);
         $this->post('/search', ['wording' => '%'])->assertOk()->assertSee('No matching memories.');
 

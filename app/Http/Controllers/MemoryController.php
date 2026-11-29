@@ -27,10 +27,9 @@ use Illuminate\Validation\ValidationException;
 
 class MemoryController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         return view('memories', [
-            'results' => $request->user()->memories()->latest()->orderByDesc('id')->limit(10)->get(),
             'savedWithPhoto' => $request->session()->get('saved_with_photo') ?: null,
             'savedMemory' => $request->session()->has('saved_memory_id')
                 ? $request->user()->memories()->find($request->session()->get('saved_memory_id'))

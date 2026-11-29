@@ -39,24 +39,26 @@ wording.addEventListener('keydown', event => {
     @endif
     @include('replay-input', ['replayWording' => $savedMemory->wording, 'replayDate' => $savedMemory->experience_date])
 @endif
-<section class="answer-results" aria-labelledby="memory-list-heading">
-    <h2 id="memory-list-heading">{{ isset($query) ? 'Search results' : 'Recent memories' }}</h2>
-    @foreach ($results as $memory)
-        <x-memory-card :memory="$memory" />
-    @endforeach
-    @foreach ($passages ?? [] as $passage)
-        <article>
-            <p class="answer-wording">
-                <a href="{{ route('passages.show', $passage->id) }}#passage-{{ $passage->id }}">{{ \Illuminate\Support\Str::limit($passage->wording, $passage->document_location ? 600 : 120) }}</a>
-            </p>
-            @include('document-original-link', ['passageId' => $passage->id])
-            @unless ($passage->document_location)
-                <small>{{ $passage->quote_text !== null ? 'Quoted history in message from ' : '' }}{{ $passage->sender ?: 'Unknown sender' }} · {{ $passage->sent_date ?: 'Unknown date' }}</small>
-            @endunless
-        </article>
-    @endforeach
-    @if ($results->isEmpty() && ($passages ?? collect())->isEmpty())
-        <p>{{ isset($query) ? 'No matching memories.' : 'Your saved memories will appear here.' }}</p>
-    @endif
-</section>
+@isset($query)
+    <section class="answer-results" aria-labelledby="memory-list-heading">
+        <h2 id="memory-list-heading">Search results</h2>
+        @foreach ($results as $memory)
+            <x-memory-card :memory="$memory" />
+        @endforeach
+        @foreach ($passages ?? [] as $passage)
+            <article>
+                <p class="answer-wording">
+                    <a href="{{ route('passages.show', $passage->id) }}#passage-{{ $passage->id }}">{{ \Illuminate\Support\Str::limit($passage->wording, $passage->document_location ? 600 : 120) }}</a>
+                </p>
+                @include('document-original-link', ['passageId' => $passage->id])
+                @unless ($passage->document_location)
+                    <small>{{ $passage->quote_text !== null ? 'Quoted history in message from ' : '' }}{{ $passage->sender ?: 'Unknown sender' }} · {{ $passage->sent_date ?: 'Unknown date' }}</small>
+                @endunless
+            </article>
+        @endforeach
+        @if ($results->isEmpty() && ($passages ?? collect())->isEmpty())
+            <p>No matching memories.</p>
+        @endif
+    </section>
+@endisset
 @endsection
