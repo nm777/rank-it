@@ -170,10 +170,9 @@ class AccountControllerTest extends TestCase
             ->assertOk()->assertSee('$0.45 USD')->assertSee('2 recorded AI calls')
             ->assertSeeTextInOrder(['Usage by activity', 'Questions', '$0.40', 'Background indexing', '$0.05'])
             ->assertSeeTextInOrder(['Last 30 days', 'Nov 23 – Nov 29', 'Oct 31 – Nov 1', '$0.40', '$0.00'])
-            ->assertSeeTextInOrder(['Recent AI activity', 'Oct 31, 2026', 'Question processing', '1,234', 'Oct 30, 2026', 'Search indexing', '—'])
+            ->assertDontSee('Recent AI activity')
             ->assertDontSee('The estimate uses recorded provider usage and configured rates.');
 
-        $this->assertCount(2, $response->viewData('recentCalls'));
         $this->assertEquals(['questions' => 400_000_000], $response->viewData('weeks')[4]['costs']->all());
     }
 
@@ -181,6 +180,6 @@ class AccountControllerTest extends TestCase
     {
         $this->actingAs(User::factory()->create())->get('/profile/usage')
             ->assertOk()->assertSee('No AI usage recorded for your account yet.')
-            ->assertDontSee('Recent AI activity');
+            ->assertDontSee('Usage by activity');
     }
 }

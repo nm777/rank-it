@@ -304,7 +304,7 @@ button { padding: .6rem .9rem; border-radius: .45rem; border: 1px solid var(--ac
     border-bottom: 1px solid var(--line);
     text-align: left;
 }
-.usage-table td:last-child, .usage-table time { white-space: nowrap; }
+.usage-table td:last-child { white-space: nowrap; }
 details > label, details > form { margin-top: .7rem; }
 summary { cursor: pointer; width: fit-content; min-height: 44px; align-content: center; }
 section { margin-top: 2rem; }

@@ -151,18 +151,11 @@ class AccountController extends Controller
             ];
         }
 
-        $recentCalls = $calls->orderByDesc('created_at')->orderByDesc('id')->limit(10)
-            ->get(['purpose', 'actual', 'input_tokens', 'created_at']);
-        foreach ($recentCalls as $call) {
-            $call->created_at = Carbon::parse($call->created_at)->utc();
-        }
-
         return view('profile-usage', [
             'callCount' => $activity->sum('calls'),
             'totalCost' => $activity->sum('cost'),
             'activity' => $activity,
             'weeks' => $weeks,
-            'recentCalls' => $recentCalls,
         ]);
     }
 

@@ -9,13 +9,6 @@
         if ($activity->has('other')) {
             $categories['other'] = 'Other';
         }
-        $activityLabels = [
-            'answer' => 'Question processing',
-            'intent' => 'Question interpretation',
-            'screen' => 'Content screening',
-            'embed' => 'Search indexing',
-            'rebuild' => 'Search index rebuild',
-        ];
     @endphp
     <p>Estimated total cost <strong>{{ $formatCost($totalCost) }} USD</strong></p>
     <p>{{ number_format($callCount) }} recorded AI {{ Str::plural('call', $callCount) }}</p>
@@ -65,31 +58,6 @@
         </div>
     </section>
 
-    <section aria-labelledby="recent-usage">
-        <h2 id="recent-usage">Recent AI activity</h2>
-        <div class="usage-table-scroll" tabindex="0" role="region" aria-labelledby="recent-usage">
-            <table class="usage-table" aria-labelledby="recent-usage">
-                <thead>
-                    <tr>
-                        <th scope="col">Date (UTC)</th>
-                        <th scope="col">Activity</th>
-                        <th scope="col">Input tokens</th>
-                        <th scope="col">Est. cost (USD)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($recentCalls as $call)
-                        <tr>
-                            <td><time datetime="{{ $call->created_at->toIso8601String() }}">{{ $call->created_at->format('M j, Y') }}</time></td>
-                            <td>{{ $activityLabels[$call->purpose] ?? 'Other' }}</td>
-                            <td>{{ $call->input_tokens === null ? '—' : number_format($call->input_tokens) }}</td>
-                            <td>{{ $formatCost($call->actual) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </section>
 @else
     <p>No AI usage recorded for your account yet.</p>
 @endif
