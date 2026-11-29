@@ -413,6 +413,22 @@ small { display: block; }
 .entry-form textarea { padding: .55rem .7rem; }
 .entry-form button { min-height: 44px; padding-block: .4rem; }
 .entry-form button:disabled { cursor: wait; opacity: .7; }
+.entry-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+}
+.entry-clear {
+    flex: 0 0 44px;
+    padding-inline: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: 1.5rem;
+    line-height: 1;
+}
+.entry-clear:hover { background: var(--blue-wash); }
 .entry-form .actions:has([data-photo-open]:not([hidden])) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

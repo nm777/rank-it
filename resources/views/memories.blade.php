@@ -4,7 +4,10 @@
 @section('content')
 <form method="post" enctype="multipart/form-data" action="{{ route('memories.input') }}" class="stack entry-form">
     @csrf
-    <label for="wording">Write a memory or ask a question</label>
+    <div class="entry-label">
+        <label for="wording">Write a memory or ask a question</label>
+        <button type="button" class="entry-clear" aria-label="Clear text" title="Clear text" data-clear-wording hidden>×</button>
+    </div>
     <textarea id="wording" name="wording" rows="3" enterkeyhint="send" maxlength="10000" required @if (!isset($query)) autofocus @endif>{{ "\n" }}{{ old('wording', $query ?? '') }}</textarea>
     <x-photo-picker :multiple="true">
         <button type="submit" data-memory-submit autocomplete="off">
@@ -14,7 +17,16 @@
     </x-photo-picker>
 </form>
 <script>
-document.querySelector('#wording').addEventListener('keydown', event => {
+const wording = document.querySelector('#wording');
+const clearWording = document.querySelector('[data-clear-wording]');
+
+clearWording.addEventListener('click', () => {
+    wording.value = '';
+    wording.focus();
+});
+clearWording.hidden = false;
+
+wording.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
 
     event.preventDefault();

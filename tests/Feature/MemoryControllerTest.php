@@ -12,6 +12,19 @@ class MemoryControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_entry_form_offers_a_clear_text_button_above_the_textarea(): void
+    {
+        $owner = User::factory()->create();
+
+        $response = $this->actingAs($owner)->get('/');
+
+        $response->assertOk()->assertSeeHtmlInOrder([
+            '<label for="wording">',
+            '<button type="button" class="entry-clear" aria-label="Clear text"',
+            '<textarea id="wording"',
+        ]);
+    }
+
     #[TestWith(['/memories', '  I rated the toolbox 8/10.  ', [], '  I rated the toolbox 8/10.  '])]
     #[TestWith(['/input', '  I rated the toolbox 8/10.  ', ['intent' => 'save'], '  I rated the toolbox 8/10.  '])]
     #[TestWith(['/input', 'Save this fact: I rated the toolbox 8/10.', ['intent' => 'ask', 'followup' => 1], 'I rated the toolbox 8/10.'])]
