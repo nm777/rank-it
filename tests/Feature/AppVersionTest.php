@@ -28,6 +28,9 @@ class AppVersionTest extends TestCase
 
             $this->actingAs(User::factory()->make())->get('/profile/password')->assertOk()
                 ->assertSeeInOrder(['Log out', 'Version aaaaaaaaaaaa</p>', '</nav>'], false);
+
+            $this->view('memories', ['results' => collect()])
+                ->assertSee('memory-photo.js?v='.$version);
         } finally {
             File::deleteDirectory($bootstrapPath);
         }

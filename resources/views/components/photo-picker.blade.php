@@ -9,4 +9,4 @@
         <button type="button" class="text-action" data-photo-clear>Clear selection</button>
     </div>
 </div>
-<script src="{{ asset('memory-photo.js') }}" defer></script>
+<script src="{{ asset('memory-photo.js') }}?v={{ \App\AppVersion::current() }}" defer></script>
