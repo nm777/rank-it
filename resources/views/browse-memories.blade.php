@@ -11,8 +11,14 @@
         <h2 id="documents-heading">Documents</h2>
         @foreach ($documents as $document)
             <x-memory-card>
-                <p class="answer-wording"><a href="{{ route('passages.show', $document->passage_id) }}">{{ $document->filename }}</a></p>
-                @include('document-original-link', ['passageId' => $document->passage_id])
+                <p class="answer-wording">
+                    @if (isset($documentOriginals[$document->passage_id]))
+                        <a data-open-original download target="_blank" rel="noopener" href="{{ route('documents.original', $documentOriginals[$document->passage_id]) }}">{{ $document->filename }}</a>
+                    @else
+                        <a data-original-unavailable href="{{ route('passages.show', $document->passage_id) }}#restore-original">{{ $document->filename }}</a>
+                    @endif
+                </p>
+                <a href="{{ route('passages.show', $document->passage_id) }}">Manage document</a>
             </x-memory-card>
         @endforeach
         <div class="memory-pagination">

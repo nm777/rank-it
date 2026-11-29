@@ -141,6 +141,7 @@ class ImportFile
                 foreach ($sheet->getCoordinates() as $coordinate) {
                     $cell = $sheet->getCell($coordinate);
                     $value = $cell->isFormula() ? $cell->getOldCalculatedValue() : $cell->getValue();
+                    $richText = $value instanceof RichText ? $value : null;
                     if ($value instanceof RichText) {
                         $value = $value->getPlainText();
                     }
@@ -155,6 +156,17 @@ class ImportFile
                     if ($tables) {
                         if (is_numeric($value) && Date::isDateTime($cell, $value)) {
                             $text = Date::excelToDateTimeObject((float) $value)->format('Y-m-d');
+                        }
+                        if ($cell->getStyle()->getFont()->getStrikethrough()) {
+                            $text = CellStrikethrough::ALL_CROSSED_OUT.$text;
+                        } elseif ($richText !== null) {
+                            $text = '';
+                            foreach ($richText->getRichTextElements() as $element) {
+                                $part = $element->getText();
+                                $text .= $element->getFont()?->getStrikethrough() && trim($part, " \t\n\r,") !== ''
+                                    ? preg_replace('/[^\s,]+/u', CellStrikethrough::CROSSED_OUT.'$0', $part)
+                                    : $part;
+                            }
                         }
                         $column = Coordinate::columnIndexFromString($cell->getColumn());
                         $leftmostColumn = min($leftmostColumn, $column);

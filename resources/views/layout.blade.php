@@ -147,7 +147,8 @@
         <p role="status" data-original-status></p>
         <div class="actions">
             <button type="button" data-original-share hidden>Share or Save to Files</button>
-            <a data-original-fallback download target="_blank" rel="noopener" hidden>Download in a separate window</a>
+            <a data-original-fallback download target="_blank" rel="noopener" hidden>Save original file</a>
+            <a data-original-restore hidden>Restore original</a>
             <form method="dialog"><button type="submit" class="secondary" autofocus>Close</button></form>
         </div>
     </dialog>

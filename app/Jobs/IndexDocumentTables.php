@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Imports\CellStrikethrough;
 use App\Imports\DocumentMemories;
 use App\Imports\DocumentOriginals;
 use App\Imports\DocumentTablePassages;
@@ -15,7 +16,7 @@ class IndexDocumentTables implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public int $owner, public string $file)
+    public function __construct(public int $owner, public string $file, public bool $refreshFormatting = false)
     {
         $this->onConnection('database')->beforeCommit();
     }
@@ -30,11 +31,15 @@ class IndexDocumentTables implements ShouldQueue
 
         $passages = DB::table('mail_passages')->where('message_id', $document->message_id);
         $alreadyExtracted = (clone $passages)->whereNotNull('document_location')->exists();
-        if ($alreadyExtracted && ! (clone $passages)->whereNotNull('document_location')->where('memory_generation_checked', false)->exists()) {
+        if ($alreadyExtracted && empty($this->refreshFormatting)
+            && ! (clone $passages)->whereNotNull('document_location')->where('memory_generation_checked', false)->exists()) {
             return;
         }
         $path = Storage::disk('import-staging')->path("$this->owner/$this->file");
-        $derived = $alreadyExtracted ? [] : $extractor->extract($document->filename, $path);
+        $derived = $extractor->extract($document->filename, $path);
+        if ($derived === []) {
+            return;
+        }
 
         DB::transaction(function () use ($entry, $document, $passages, $derived, $memories): void {
             $owner = User::query()->lockForUpdate()->find($this->owner);
@@ -42,7 +47,9 @@ class IndexDocumentTables implements ShouldQueue
                 return;
             }
 
-            if (! (clone $passages)->whereNotNull('document_location')->exists()) {
+            $existing = (clone $passages)->whereNotNull('document_location')->get();
+            $changed = [];
+            if ($existing->isEmpty()) {
                 $ordinal = (int) $passages->max('ordinal');
                 foreach ($derived as $passage) {
                     $id = DB::table('mail_passages')->insertGetId($passage + [
@@ -51,8 +58,22 @@ class IndexDocumentTables implements ShouldQueue
                     ]);
                     IndexPassage::enqueue(['passage_id' => $id, 'ratings_processed' => true], 'embed');
                 }
+            } else {
+                $extracted = collect($derived)->groupBy(fn (array $passage): string => CellStrikethrough::plain($passage['wording']));
+                foreach ($existing as $passage) {
+                    $wording = CellStrikethrough::plain($passage->wording);
+                    $matches = $extracted->get($wording)?->pluck('wording')->unique();
+                    $formatted = $matches?->count() === 1 ? $matches->first() : str_replace(' | Value: ', ' | Value: '.CellStrikethrough::UNCERTAIN, $wording);
+                    if ($formatted === $passage->wording) {
+                        continue;
+                    }
+                    DB::table('mail_passages')->where('id', $passage->id)->update(['wording' => $formatted]);
+                    DB::table('inference_work')->where('passage_id', $passage->id)->delete();
+                    IndexPassage::enqueue(['passage_id' => $passage->id, 'ratings_processed' => true], 'embed');
+                    $changed[] = $passage->id;
+                }
             }
-            $memories->generate($owner, $document->message_id);
+            $memories->generate($owner, $document->message_id, $changed);
         });
     }
 }

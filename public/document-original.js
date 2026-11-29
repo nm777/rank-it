@@ -1,10 +1,12 @@
 (() => {
     const dialog = document.querySelector('[data-document-original-dialog]');
-    if (navigator.standalone !== true || !dialog?.showModal || !navigator.share || !navigator.canShare) return;
+    if (!dialog?.showModal) return;
 
+    const canShareOnHomeScreen = navigator.standalone === true && navigator.share && navigator.canShare;
     const status = dialog.querySelector('[data-original-status]');
     const shareButton = dialog.querySelector('[data-original-share]');
     const fallback = dialog.querySelector('[data-original-fallback]');
+    const restore = dialog.querySelector('[data-original-restore]');
     let request;
     let original;
 
@@ -15,19 +17,37 @@
     }
 
     document.addEventListener('click', async (event) => {
-        const link = event.target.closest('[data-document-original]');
+        const link = event.target.closest('[data-open-original], [data-original-unavailable], [data-document-original]');
         if (!link || event.defaultPrevented || event.button !== 0
             || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
+        const unavailable = link.hasAttribute('data-original-unavailable');
+        const openDialog = link.hasAttribute('data-open-original') || unavailable;
+        if (!openDialog && !canShareOnHomeScreen) return;
+
         event.preventDefault();
-        const pending = new AbortController();
-        request = pending;
+        request?.abort();
         original = null;
         shareButton.hidden = true;
         fallback.hidden = true;
-        fallback.href = link.href;
-        status.textContent = 'Preparing the original file…';
+        restore.hidden = true;
+        status.textContent = unavailable ? 'The original file is unavailable.' : link.textContent.trim();
         dialog.showModal();
+        if (unavailable) {
+            restore.href = link.href;
+            restore.hidden = false;
+            return;
+        }
+
+        fallback.href = link.href;
+        if (!canShareOnHomeScreen) {
+            fallback.hidden = false;
+            return;
+        }
+
+        const pending = new AbortController();
+        request = pending;
+        status.textContent = 'Preparing the original file…';
 
         try {
             const response = await fetch(link.href, {signal: pending.signal, redirect: 'error'});
@@ -72,5 +92,6 @@
         request?.abort();
         original = null;
         fallback.removeAttribute('href');
+        restore.removeAttribute('href');
     });
 })();

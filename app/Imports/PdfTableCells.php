@@ -26,6 +26,18 @@ class PdfTableCells
                 return;
             }
 
+            $horizontal = $vertical = [];
+            $rules = [];
+            foreach ($this->segments($drawing) as [$x1, $y1, $x2, $y2]) {
+                if (abs($y1 - $y2) < 0.2 && abs($x2 - $x1) >= 2) {
+                    $rules[(int) floor(($y1 + $y2) / 2)][] = [min($x1, $x2), max($x1, $x2), ($y1 + $y2) / 2];
+                    if ($y1 === $y2 && abs($x2 - $x1) >= 48) {
+                        $horizontal[round(min($x1, $x2)).':'.round(max($x1, $x2))][] = $y1;
+                    }
+                } elseif ($x1 === $x2 && abs($y2 - $y1) >= 5) {
+                    $vertical[] = [$x1, min($y1, $y2), max($y1, $y2)];
+                }
+            }
             $words = [];
             foreach ($page->getElementsByTagName('line') as $line) {
                 $run = null;
@@ -34,23 +46,24 @@ class PdfTableCells
                     $right = (float) $word->getAttribute('xMax');
                     $top = (float) $word->getAttribute('yMin');
                     $bottom = (float) $word->getAttribute('yMax');
+                    $textValue = $this->strikeMarker($rules, $left, $right, $top, $bottom).$word->textContent;
                     if ($run !== null && $left >= $run['right'] && $left - $run['right'] < ($bottom - $top) * 0.65) {
                         $run['right'] = $right;
-                        $run['text'] .= ' '.$word->textContent;
+                        $run['text'] .= ' '.$textValue;
 
                         continue;
                     }
                     if ($run !== null) {
                         $words[] = $run;
                     }
-                    $run = ['left' => $left, 'right' => $right, 'top' => $top, 'bottom' => $bottom, 'text' => $word->textContent];
+                    $run = ['left' => $left, 'right' => $right, 'top' => $top, 'bottom' => $bottom, 'text' => $textValue];
                 }
                 if ($run !== null) {
                     $words[] = $run;
                 }
             }
 
-            foreach ($this->grids($drawing) as [$columns, $rows, $dividers]) {
+            foreach ($this->grids($horizontal, $vertical) as [$columns, $rows, $dividers]) {
                 yield ['location' => 'Page '.$number, 'rows' => $this->cells($words, $columns, $rows, $dividers)];
             }
         }
@@ -75,9 +88,8 @@ class PdfTableCells
             && @$dom->loadXML($output, LIBXML_NONET) ? $dom : null;
     }
 
-    private function grids(DOMDocument $drawing): iterable
+    private function segments(DOMDocument $drawing): iterable
     {
-        $horizontal = $vertical = [];
         $xpath = new DOMXPath($drawing);
         foreach ($xpath->query('//*[local-name()="path" and not(ancestor::*[local-name()="defs"])]') as $path) {
             $matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
@@ -98,15 +110,39 @@ class PdfTableCells
                 $x2 = $x2 * $scaleX + $translateX;
                 $y1 = $y1 * $scaleY + $translateY;
                 $y2 = $y2 * $scaleY + $translateY;
-                if ($y1 === $y2 && abs($x2 - $x1) >= 48) {
-                    $left = (int) round(min($x1, $x2));
-                    $right = (int) round(max($x1, $x2));
-                    $horizontal[$left.':'.$right][] = $y1;
-                } elseif ($x1 === $x2 && abs($y2 - $y1) >= 5) {
-                    $vertical[] = [$x1, min($y1, $y2), max($y1, $y2)];
-                }
+                yield [$x1, $y1, $x2, $y2];
             }
         }
+    }
+
+    private function strikeMarker(array $rules, float $left, float $right, float $top, float $bottom): string
+    {
+        $height = $bottom - $top;
+        $width = $right - $left;
+        if ($height <= 0 || $width <= 0) {
+            return '';
+        }
+        $middleTop = $top + $height * 0.33;
+        $middleBottom = $top + $height * 0.66;
+        $partial = false;
+        for ($y = (int) floor($middleTop); $y <= (int) floor($middleBottom); $y++) {
+            foreach ($rules[$y] ?? [] as [$start, $end, $position]) {
+                if ($position < $middleTop || $position > $middleBottom) {
+                    continue;
+                }
+                $coverage = (min($right, $end) - max($left, $start)) / $width;
+                if ($coverage >= 0.72) {
+                    return CellStrikethrough::CROSSED_OUT;
+                }
+                $partial = $partial || $coverage >= 0.2;
+            }
+        }
+
+        return $partial ? CellStrikethrough::UNCERTAIN : '';
+    }
+
+    private function grids(array $horizontal, array $vertical): iterable
+    {
         uksort($horizontal, function (string $a, string $b) use ($horizontal): int {
             [$leftA, $rightA] = array_map('intval', explode(':', $a));
             [$leftB, $rightB] = array_map('intval', explode(':', $b));

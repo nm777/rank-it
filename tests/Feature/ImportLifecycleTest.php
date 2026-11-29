@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use RuntimeException;
 use Tests\TestCase;
@@ -223,7 +224,8 @@ class ImportLifecycleTest extends TestCase
         $downloadUrl = route('documents.original', $document->id);
         $downloadLink = 'data-document-original download target="_blank" rel="noopener" href="'.$downloadUrl.'">Download original</a>';
         $this->post('/search', ['wording' => 'Evergreen PDF fixture'])->assertOk()->assertSee($downloadLink, false);
-        $this->get(route('memories.browse', ['q' => 'document.PDF']))->assertOk()->assertSee($downloadLink, false);
+        $this->get(route('memories.browse', ['q' => 'document.PDF']))->assertOk()
+            ->assertSee('data-open-original download target="_blank" rel="noopener" href="'.$downloadUrl.'">document.PDF</a>', false);
         $this->post('/input', ['wording' => 'Where is the Evergreen PDF fixture?', 'intent' => 'ask'])
             ->assertOk()->assertSee('Search results')->assertSee($downloadLink, false)
             ->assertSee('data-document-original-dialog', false)->assertSee('Share or Save to Files');
@@ -260,7 +262,8 @@ class ImportLifecycleTest extends TestCase
             ->assertDontSee('Broken process.pdf')
             ->assertDontSee('Process message.eml');
         $documentUrl = route('passages.show', $list->viewData('documents')->first()->passage_id);
-        $list->assertSee('href="'.$documentUrl.'">Onboarding process.MD</a>', false);
+        $list->assertSee('href="'.$documentUrl.'">Manage document</a>', false)
+            ->assertDontSee('href="'.$documentUrl.'">Onboarding process.MD</a>', false);
         $this->get($documentUrl)->assertOk()
             ->assertSee('Review the access checklist.')
             ->assertSee('data-document-original download target="_blank"', false)
@@ -299,6 +302,8 @@ class ImportLifecycleTest extends TestCase
         $work = DB::table('inference_work')->orderBy('id')->pluck('id')->all();
         Storage::disk('import-staging')->delete("$owner->id/$oldBatch");
         $this->post('/search', ['wording' => 'First step'])->assertOk()->assertDontSee('Download original');
+        $this->get(route('memories.browse'))->assertOk()
+            ->assertSee('data-original-unavailable', false)->assertSee('#restore-original', false);
 
         $restoredBatch = $this->upload([$filename => $body]);
         $this->drain();
@@ -447,6 +452,59 @@ class ImportLifecycleTest extends TestCase
         $this->drain();
         $this->assertSame('My correction', $owner->memories()->sole()->wording);
         Storage::disk('import-staging')->assertMissing("$owner->id/$third");
+    }
+
+    public function test_crossed_out_pdf_names_are_searchable_but_excluded_from_memories_even_after_a_refresh(): void
+    {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        config(['inference.cap' => 0, 'inference.rate' => 1]);
+        $this->upload(['schedule.pdf' => file_get_contents(base_path('tests/Fixtures/strikethrough-schedule.pdf'))]);
+        $this->drain();
+
+        $formatted = 'Page 1 | Row: North yard | Column: 2026-11-11 | Value: [crossed out] Alex, Jordan';
+        $passage = DB::table('mail_passages')->where('wording', $formatted)->sole();
+        $memory = $owner->memories()->where('document_passage_id', $passage->id)->sole();
+        $this->assertSame('Jordan was scheduled at North yard on 2026-11-11.', $memory->wording);
+        $this->post('/search', ['wording' => '[crossed out] Alex'])->assertOk()->assertSee($formatted);
+
+        DB::table('mail_passages')->where('id', $passage->id)->update(['wording' => str_replace('[crossed out] ', '', $formatted)]);
+        $memory->update(['wording' => 'Alex, Jordan were scheduled at North yard on 2026-11-11.']);
+        $this->artisan('documents:index-tables', ['owner' => $owner->id, '--refresh-formatting' => true])->assertSuccessful();
+        $this->drain();
+
+        $this->assertDatabaseHas('mail_passages', ['id' => $passage->id, 'wording' => $formatted]);
+        $this->assertSame('Jordan was scheduled at North yard on 2026-11-11.', $memory->fresh()->wording);
+        $this->assertSame(3, $owner->memories()->count());
+    }
+
+    public function test_crossed_out_spreadsheet_cells_and_individual_names_are_excluded_from_generated_memories(): void
+    {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        config(['inference.cap' => 0, 'inference.rate' => 1]);
+        $workbook = new Spreadsheet;
+        $sheet = $workbook->getActiveSheet();
+        $mixed = new RichText;
+        $mixed->createTextRun('Alex Smith')->getFont()->setStrikethrough(true);
+        $mixed->createText(', Jordan Lee');
+        $sheet->fromArray([
+            ['Site', '2026-11-10', '2026-11-11'],
+            ['North yard', 'Alex Smith', $mixed],
+        ]);
+        $sheet->getStyle('B2')->getFont()->setStrikethrough(true);
+        $path = tempnam(sys_get_temp_dir(), 'xlsx');
+        try {
+            IOFactory::createWriter($workbook, IOFactory::WRITER_XLSX)->save($path);
+            $this->upload(['schedule.xlsx' => file_get_contents($path)]);
+        } finally {
+            unlink($path);
+            $workbook->disconnectWorksheets();
+        }
+        $this->drain();
+
+        $this->assertSame('Jordan Lee was scheduled at North yard on 2026-11-11.', $owner->memories()->sole()->wording);
+        $this->assertDatabaseHas('mail_passages', ['wording' => 'Sheet Worksheet | Row: North yard | Column: 2026-11-10 | Value: [all crossed out] Alex Smith']);
     }
 
     private function workbook(string $format, string $label): string

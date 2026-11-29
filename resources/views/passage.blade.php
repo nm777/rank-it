@@ -8,7 +8,7 @@
 @if ($hasOriginal)
     <p>@include('document-original-link', ['originalMessageId' => $message->id])</p>
 @elseif ($isDocument)
-    <form method="post" enctype="multipart/form-data" action="{{ route('imports.store') }}" class="stack">
+    <form id="restore-original" method="post" enctype="multipart/form-data" action="{{ route('imports.store') }}" class="stack">
         @csrf
         <input type="hidden" name="restore_message" value="{{ $message->id }}">
         <label>Original file <input type="file" name="mailbox" required></label>

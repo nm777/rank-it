@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
-Artisan::command('documents:index-tables {owner : Account ID}', function (string $owner): int {
+Artisan::command('documents:index-tables {owner : Account ID} {--refresh-formatting : Recheck previously extracted cells against their originals}', function (string $owner): int {
     if (! ctype_digit($owner) || ! User::query()->whereKey($owner)->exists()) {
         $this->error('Unknown account.');
 
@@ -22,16 +22,17 @@ Artisan::command('documents:index-tables {owner : Account ID}', function (string
     }
 
     $queued = 0;
+    $refreshFormatting = (bool) $this->option('refresh-formatting');
     DocumentOriginals::files((int) $owner)
         ->select('files.id', 'files.filename')
-        ->whereNotExists(fn ($passages) => $passages->selectRaw('1')->from('mail_passages as extracted')
+        ->when(! $refreshFormatting, fn ($files) => $files->whereNotExists(fn ($passages) => $passages->selectRaw('1')->from('mail_passages as extracted')
             ->whereColumn('extracted.message_id', 'entries.message_id')->whereNotNull('extracted.document_location')
             ->whereNotExists(fn ($unchecked) => $unchecked->selectRaw('1')->from('mail_passages')
                 ->whereColumn('message_id', 'entries.message_id')->whereNotNull('document_location')
-                ->where('memory_generation_checked', false)))
-        ->eachById(function ($file) use ($owner, &$queued): void {
+                ->where('memory_generation_checked', false))))
+        ->eachById(function ($file) use ($owner, $refreshFormatting, &$queued): void {
             if (ImportFile::supportsTables($file->filename) && DocumentOriginals::available((int) $owner, $file)) {
-                IndexDocumentTables::dispatch((int) $owner, $file->id);
+                IndexDocumentTables::dispatch((int) $owner, $file->id, $refreshFormatting);
                 $queued++;
             }
         }, column: 'files.id', alias: 'id');
