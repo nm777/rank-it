@@ -1,6 +1,6 @@
-FROM composer:2 AS composer
+FROM composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e AS composer
 
-FROM php:8.4-cli-bookworm
+FROM php:8.4-cli-bookworm@sha256:eec8e51a94704052a2f2bee0eac0338b2b7c232428c0a6cc5f7d3374165de4bf
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libjpeg62-turbo-dev libpng-dev libwebp-dev libpq-dev libzip-dev poppler-utils unzip \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
